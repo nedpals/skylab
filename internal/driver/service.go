@@ -57,11 +57,5 @@ func (service *Service) UpdateLocation(ctx context.Context, id string, lat, lng 
 		return err
 	}
 
-	// i guess updating the driver status first is better rather
-	// than having redis only knowing the latest status
-	if err := service.driverRepo.UpdateStatus(ctx, id, StatusAvailable); err != nil {
-		return err
-	}
-
 	return service.locations.Update(ctx, id, lat, lng)
 }
