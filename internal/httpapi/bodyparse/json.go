@@ -23,16 +23,24 @@ func FromJSONMap(req *http.Request) (data map[string]any, err error) {
 	return mapData, nil
 }
 
-func FromJSON(req *http.Request) (data any, err error) {
+func FromJSON(req *http.Request) (any, error) {
 	if req.Header.Get("Content-Type") != "application/json" {
 		return nil, ErrInvalidHeader
 	}
 
-	var decoded any
+	return ToStruct[any](req)
+}
+
+func ToStruct[T any](req *http.Request) (*T, error) {
+	if req.Header.Get("Content-Type") != "application/json" {
+		return nil, ErrInvalidHeader
+	}
+
+	var decoded T
 
 	if err := json.NewDecoder(req.Body).Decode(&decoded); err != nil {
 		return nil, ErrInvalidBody
 	}
 
-	return decoded, nil
+	return &decoded, nil
 }
