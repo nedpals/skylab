@@ -3,6 +3,7 @@ package bodyparse
 import (
 	"encoding/json"
 	"errors"
+	"mime"
 	"net/http"
 )
 
@@ -23,17 +24,29 @@ func FromJSONMap(req *http.Request) (data map[string]any, err error) {
 	return mapData, nil
 }
 
-func FromJSON(req *http.Request) (any, error) {
-	if req.Header.Get("Content-Type") != "application/json" {
-		return nil, ErrInvalidHeader
+func assertContentType(req *http.Request, expectedContentType string) error {
+	contentType, _, err := mime.ParseMediaType(req.Header.Get("Content-Type"))
+	if err != nil {
+		return ErrInvalidHeader
 	}
 
+	if contentType != expectedContentType {
+		return ErrInvalidHeader
+	}
+
+	return nil
+}
+
+func FromJSON(req *http.Request) (any, error) {
+	if err := assertContentType(req, "application/json"); err != nil {
+		return nil, err
+	}
 	return ToStruct[any](req)
 }
 
 func ToStruct[T any](req *http.Request) (*T, error) {
-	if req.Header.Get("Content-Type") != "application/json" {
-		return nil, ErrInvalidHeader
+	if err := assertContentType(req, "application/json"); err != nil {
+		return nil, err
 	}
 
 	var decoded T
