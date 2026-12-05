@@ -49,8 +49,13 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*Ride, error) {
 }
 
 func (r *Repository) updateStatus(ctx context.Context, id string, newStatus RideStatus, possibleStatuses []RideStatus) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE rides SET status = $1, updated_at = NOW() WHERE id = $2 AND status IN $3", newStatus, id, possibleStatuses)
+	query, args, err := sqlx.In("UPDATE rides SET status = ?, updated_at = NOW() WHERE id = ? AND status IN (?)", newStatus, id, possibleStatuses)
 	if err != nil {
+		return err
+	}
+
+	query = r.db.Rebind(query)
+	if _, err := r.db.ExecContext(ctx, query, args...); err != nil {
 		return err
 	}
 	return nil

@@ -54,8 +54,13 @@ func (r *Repository) List(ctx context.Context) ([]Driver, error) {
 }
 
 func (r *Repository) updateStatus(ctx context.Context, id string, newStatus DriverStatus, possibleStatuses []DriverStatus) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE drivers SET status = $1, updated_at = NOW() WHERE id = $2 AND status IN $3", newStatus, id, possibleStatuses)
+	query, args, err := sqlx.In("UPDATE drivers SET status = ?, updated_at = NOW() WHERE id = ? AND status IN (?)", newStatus, id, possibleStatuses)
 	if err != nil {
+		return err
+	}
+
+	query = r.db.Rebind(query)
+	if _, err := r.db.ExecContext(ctx, query, args...); err != nil {
 		return err
 	}
 	return nil
