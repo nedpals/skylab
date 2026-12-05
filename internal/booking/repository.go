@@ -48,10 +48,14 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*Ride, error) {
 	return &ride, err
 }
 
-func (r *Repository) UpdateStatus(ctx context.Context, id string, newStatus RideStatus) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE rides SET status = $1, updated_at = NOW() WHERE id = $2", newStatus, id)
+func (r *Repository) updateStatus(ctx context.Context, id string, newStatus RideStatus, possibleStatuses []RideStatus) error {
+	_, err := r.db.ExecContext(ctx, "UPDATE rides SET status = $1, updated_at = NOW() WHERE id = $2 AND status IN $3", newStatus, id, possibleStatuses)
 	if err != nil {
 		return err
 	}
 	return nil
+}
+
+func (r *Repository) TryMarkUnmatched(ctx context.Context, id string) error {
+	return r.updateStatus(ctx, id, StatusUnmatched, []RideStatus{StatusPending})
 }

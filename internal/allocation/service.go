@@ -67,16 +67,11 @@ func (s *Service) FindAndAllocate(ctx context.Context, rideId string) error {
 			return err
 		}
 
-		// driver allocated, remove the location
-		if err := s.locations.RemoveLocation(ctx, driverId); err != nil {
-			return err
-		}
-
 		return nil
 	}
 
 	// if not drivers available, set booking to unmatch
-	if err := s.bookingRepo.UpdateStatus(ctx, rideId, booking.StatusUnmatched); err != nil {
+	if err := s.bookingRepo.TryMarkUnmatched(ctx, rideId); err != nil {
 		return err
 	}
 

@@ -53,10 +53,18 @@ func (r *Repository) List(ctx context.Context) ([]Driver, error) {
 	return drivers, nil
 }
 
-func (r *Repository) UpdateStatus(ctx context.Context, id string, newStatus DriverStatus) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE drivers SET status = $1, updated_at = NOW() WHERE id = $2", newStatus, id)
+func (r *Repository) updateStatus(ctx context.Context, id string, newStatus DriverStatus, possibleStatuses []DriverStatus) error {
+	_, err := r.db.ExecContext(ctx, "UPDATE drivers SET status = $1, updated_at = NOW() WHERE id = $2 AND status IN $3", newStatus, id, possibleStatuses)
 	if err != nil {
 		return err
 	}
 	return nil
+}
+
+func (r *Repository) TryGoOffline(ctx context.Context, id string) error {
+	return r.updateStatus(ctx, id, StatusOffline, []DriverStatus{StatusAvailable})
+}
+
+func (r *Repository) TryGoOnline(ctx context.Context, id string) error {
+	return r.updateStatus(ctx, id, StatusAvailable, []DriverStatus{StatusOffline})
 }
