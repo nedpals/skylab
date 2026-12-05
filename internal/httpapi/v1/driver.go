@@ -57,7 +57,7 @@ func (handler *DriverHandler) Create(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	respond.Message(w, http.StatusOK, "driver created successfully")
+	respond.Message(w, http.StatusCreated, "driver created successfully")
 }
 
 func (handler *DriverHandler) GetLocation(w http.ResponseWriter, req *http.Request) {

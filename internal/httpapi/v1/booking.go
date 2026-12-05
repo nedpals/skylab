@@ -48,7 +48,7 @@ func (handler *BookingHandler) Create(w http.ResponseWriter, req *http.Request) 
 		return
 	}
 
-	respond.JSON(w, http.StatusOK, CreateRideResponse{
+	respond.JSON(w, http.StatusCreated, CreateRideResponse{
 		MessageResponse: respond.MessageResponse{Message: "ride created succesfully"},
 		RideID:          ride.ID.String(),
 	})
