@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/nedpals/skylab/internal/geo"
 	"github.com/nedpals/skylab/internal/kafka"
 )
 
@@ -20,6 +21,10 @@ func NewService(bookingRepo *Repository, producer *kafka.EventProducer) *Service
 }
 
 func (service *Service) Create(ctx context.Context, pickupLat, pickupLng float64) (*Ride, error) {
+	if geo.CoordsIsValid(pickupLat, pickupLng) {
+		return nil, geo.ErrInvalidLocation
+	}
+
 	ride, err := service.bookingRepo.Create(ctx, pickupLat, pickupLng)
 	if err != nil {
 		return nil, err

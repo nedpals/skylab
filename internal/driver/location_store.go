@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nedpals/skylab/internal/geo"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -36,6 +37,10 @@ const driverLocationsKey = "driver_locations"
 const heartbeatTTL = 1 * time.Minute
 
 func (store *LocationStore) Update(ctx context.Context, driverId string, lat float64, lng float64) error {
+	if geo.CoordsIsValid(lat, lng) {
+		return geo.ErrInvalidLocation
+	}
+
 	_, err := store.redisClient.TxPipelined(ctx, func(p redis.Pipeliner) error {
 		p.GeoAdd(ctx, driverLocationsKey, &redis.GeoLocation{
 			Name:      driverKey(driverId),

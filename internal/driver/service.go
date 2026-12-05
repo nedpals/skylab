@@ -2,8 +2,9 @@ package driver
 
 import (
 	"context"
-	"math"
 	"strings"
+
+	"github.com/nedpals/skylab/internal/geo"
 )
 
 type Service struct {
@@ -48,10 +49,8 @@ func (service *Service) Create(ctx context.Context, name string) (*Driver, error
 }
 
 func (service *Service) UpdateLocation(ctx context.Context, id string, lat, lng float64) error {
-	if math.IsNaN(lat) || math.IsNaN(lng) ||
-		lat < -85.05112878 || lat > 85.05112878 ||
-		lng < -180 || lng > 180 {
-		return ErrInvalidLocation
+	if geo.CoordsIsValid(lat, lng) {
+		return geo.ErrInvalidLocation
 	}
 
 	if _, err := service.driverRepo.GetByID(ctx, id); err != nil {
