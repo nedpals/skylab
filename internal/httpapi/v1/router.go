@@ -13,7 +13,7 @@ func NewRouter(bookingService *booking.Service, driverService *driver.Service) h
 	driverHandler := NewDriverHandler(driverService)
 
 	mux := chi.NewRouter()
-	mux.Handle("/rides", bookingHandler)
-	mux.Handle("/drivers", driverHandler)
+	mux.Mount("/rides", bookingHandler)
+	mux.Mount("/drivers", driverHandler)
 	return mux
 }

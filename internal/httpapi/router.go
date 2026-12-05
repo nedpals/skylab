@@ -15,7 +15,7 @@ func NewRouter(bookingService *booking.Service, driverService *driver.Service) h
 	mux.Use(middleware.RequestID)
 	mux.Use(middleware.Logger)
 
-	mux.Handle("/api/v1", apiv1.NewRouter(bookingService, driverService))
+	mux.Mount("/api/v1", apiv1.NewRouter(bookingService, driverService))
 	mux.Get("/healthz", healthzHandler)
 
 	return mux
