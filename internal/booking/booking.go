@@ -1,7 +1,6 @@
 package booking
 
 import (
-	"database/sql"
 	"errors"
 	"time"
 
@@ -22,11 +21,11 @@ const (
 )
 
 type Ride struct {
-	ID              uuid.UUID           `db:"id" json:"id"`
-	DriverID        sql.Null[uuid.UUID] `db:"driver_id" json:"driver_id"`
-	PickupLatitude  float64             `db:"pickup_lat" json:"pickup_lat"`
-	PickupLongitude float64             `db:"pickup_lng" json:"pickup_lng"`
-	Status          RideStatus          `db:"status" json:"status"`
-	CreatedAt       *time.Time          `db:"created_at" json:"created_at"`
-	UpdatedAt       *time.Time          `db:"updated_at" json:"updated_at"`
+	ID              uuid.UUID  `db:"id" json:"id"`
+	DriverID        *uuid.UUID `db:"driver_id" json:"driver_id"`
+	PickupLatitude  float64    `db:"pickup_lat" json:"pickup_lat"`
+	PickupLongitude float64    `db:"pickup_lng" json:"pickup_lng"`
+	Status          RideStatus `db:"status" json:"status"`
+	CreatedAt       *time.Time `db:"created_at" json:"created_at"`
+	UpdatedAt       *time.Time `db:"updated_at" json:"updated_at"`
 }
