@@ -69,7 +69,6 @@ func run() error {
 	router := httpapi.NewRouter(
 		bookingService,
 		driverService,
-		producer,
 	)
 
 	// http server

@@ -8,15 +8,14 @@ import (
 	"github.com/nedpals/skylab/internal/booking"
 	"github.com/nedpals/skylab/internal/driver"
 	apiv1 "github.com/nedpals/skylab/internal/httpapi/v1"
-	"github.com/nedpals/skylab/internal/kafka"
 )
 
-func NewRouter(bookingService *booking.Service, driverService *driver.Service, producer *kafka.EventProducer) http.Handler {
+func NewRouter(bookingService *booking.Service, driverService *driver.Service) http.Handler {
 	mux := chi.NewMux()
 	mux.Use(middleware.RequestID)
 	mux.Use(middleware.Logger)
 
-	mux.Handle("/api/v1", apiv1.NewRouter(bookingService, driverService, producer))
+	mux.Handle("/api/v1", apiv1.NewRouter(bookingService, driverService))
 	mux.Get("/healthz", healthzHandler)
 
 	return mux

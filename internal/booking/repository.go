@@ -1,6 +1,13 @@
 package booking
 
-import "github.com/jmoiron/sqlx"
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+
+	"github.com/jmoiron/sqlx"
+)
 
 type Repository struct {
 	db *sqlx.DB
@@ -10,4 +17,33 @@ func NewRepository(db *sqlx.DB) *Repository {
 	return &Repository{
 		db: db,
 	}
+}
+
+func (r *Repository) Create(ctx context.Context, driverId string, pickupLat, pickupLng float64) (*Ride, error) {
+	var ride Ride
+
+	err := r.db.GetContext(ctx, &ride, `
+		INSERT INTO rides (driver_id, pickup_lat, pickup_lng, status)
+		VALUES ($1, $2, $3, $4)
+		RETURNING id, driver_id, pickup_lat, pickup_lng, status, created_at, updated_at
+	`, driverId, pickupLat, pickupLng, StatusPending)
+	if err != nil {
+		return nil, fmt.Errorf("create booking: %w", err)
+	}
+
+	return &ride, nil
+}
+
+func (r *Repository) GetByID(ctx context.Context, id string) (*Ride, error) {
+	var ride Ride
+
+	err := r.db.GetContext(ctx, &ride, "SELECT id, driver_id, pickup_lat, pickup_lng, status, created_at, updated_at FROM rides WHERE id = $1", id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("booking get by id: %w", err)
+	}
+
+	return &ride, err
 }
