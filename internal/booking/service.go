@@ -3,6 +3,7 @@ package booking
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 
 	"github.com/nedpals/skylab/internal/geo"
 	"github.com/nedpals/skylab/internal/kafka"
@@ -30,12 +31,16 @@ func (service *Service) Create(ctx context.Context, pickupLat, pickupLng float64
 		return nil, err
 	}
 
-	// TODO: i guess we dont want to ruin the creation of rides because
-	// the kafka event wasnt published successfully?
-	if rideMarshalled, err := json.Marshal(NewRideRequestedEvent(ride)); err == nil {
-		if err := service.producer.Publish(ctx, TopicRideRequested, ride.ID.String(), rideMarshalled); err == nil {
-			// TODO: ignore?
-		}
+	event := NewRideRequestedEvent(ride)
+	eventMarshalled, err := json.Marshal(event)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := service.producer.Publish(ctx, TopicRideRequested, ride.ID.String(), eventMarshalled); err != nil {
+		slog.Error("failed to publish event", "error", err)
+	} else {
+		slog.Info("event published", "event_id", event.EventID)
 	}
 
 	return ride, nil
