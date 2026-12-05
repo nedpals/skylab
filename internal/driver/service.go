@@ -49,7 +49,7 @@ func (service *Service) Create(ctx context.Context, name string) (*Driver, error
 }
 
 func (service *Service) UpdateLocation(ctx context.Context, id string, lat, lng float64) error {
-	if geo.CoordsIsValid(lat, lng) {
+	if !geo.CoordsIsValid(lat, lng) {
 		return geo.ErrInvalidLocation
 	}
 

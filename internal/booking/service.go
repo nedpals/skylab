@@ -21,7 +21,7 @@ func NewService(bookingRepo *Repository, producer *kafka.EventProducer) *Service
 }
 
 func (service *Service) Create(ctx context.Context, pickupLat, pickupLng float64) (*Ride, error) {
-	if geo.CoordsIsValid(pickupLat, pickupLng) {
+	if !geo.CoordsIsValid(pickupLat, pickupLng) {
 		return nil, geo.ErrInvalidLocation
 	}
 

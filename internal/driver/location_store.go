@@ -37,7 +37,7 @@ const driverLocationsKey = "driver_locations"
 const heartbeatTTL = 1 * time.Minute
 
 func (store *LocationStore) Update(ctx context.Context, driverId string, lat float64, lng float64) error {
-	if geo.CoordsIsValid(lat, lng) {
+	if !geo.CoordsIsValid(lat, lng) {
 		return geo.ErrInvalidLocation
 	}
 
