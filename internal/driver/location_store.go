@@ -1,0 +1,91 @@
+package driver
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+)
+
+type LocationStore struct {
+	redisClient *redis.Client
+}
+
+func NewLocationStore(redisClient *redis.Client) *LocationStore {
+	return &LocationStore{
+		redisClient: redisClient,
+	}
+}
+
+func driverKey(id string) string {
+	return fmt.Sprintf("driver:%s", id)
+}
+
+func heartbeatKey(id string) string {
+	return driverKey(id) + ":heartbeat"
+}
+
+const driverLocationsKey = "driver_locations"
+
+const heartbeatTTL = 1 * time.Minute
+
+func (store *LocationStore) Update(ctx context.Context, driverId string, lat float64, lng float64) error {
+	_, err := store.redisClient.TxPipelined(ctx, func(p redis.Pipeliner) error {
+		p.GeoAdd(ctx, driverLocationsKey, &redis.GeoLocation{
+			Name:      driverKey(driverId),
+			Latitude:  lat,
+			Longitude: lng,
+		})
+
+		p.Set(ctx, heartbeatKey(driverId), 1, heartbeatTTL)
+
+		return nil
+	})
+
+	if err != nil {
+		return fmt.Errorf("update driver location: %w", err)
+	}
+
+	return nil
+}
+
+func (store *LocationStore) Get(ctx context.Context, driverId string) (lat, lng float64, err error) {
+	pos, err := store.redisClient.GeoPos(ctx, driverLocationsKey, driverKey(driverId)).Result()
+	if err != nil {
+		return -1, -1, fmt.Errorf("get driver location: %w", err)
+	}
+
+	if len(pos) == 0 {
+		return -1, -1, ErrNotFound
+	}
+
+	currentPos := pos[0]
+	return currentPos.Latitude, currentPos.Longitude, nil
+}
+
+func (store *LocationStore) FindNearby(ctx context.Context, lat, lng float64, radiusKm float64, limit int) ([]string, error) {
+	driverIds, err := store.redisClient.GeoSearch(ctx, driverLocationsKey, &redis.GeoSearchQuery{
+		Latitude:   lat,
+		Longitude:  lng,
+		Radius:     radiusKm,
+		RadiusUnit: "km",
+		Sort:       "ASC",
+		Count:      limit,
+	}).Result()
+
+	if err != nil {
+		return nil, fmt.Errorf("find nearby drivers: %w", err)
+	}
+
+	return driverIds, nil
+}
+
+func (store *LocationStore) IsOnline(ctx context.Context, driverId string) (bool, error) {
+	heartbeatLeft, err := store.redisClient.TTL(ctx, heartbeatKey(driverId)).Result()
+	if err != nil {
+		return false, fmt.Errorf("driver is online: %w", err)
+	}
+
+	return heartbeatLeft > 0, err
+}

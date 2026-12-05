@@ -1,0 +1,54 @@
+package driver
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+
+	"github.com/jmoiron/sqlx"
+)
+
+type Repository struct {
+	db *sqlx.DB
+}
+
+func NewRepository(db *sqlx.DB) *Repository {
+	return &Repository{
+		db: db,
+	}
+}
+
+func (r *Repository) Create(ctx context.Context, name string) (*Driver, error) {
+	var driver Driver
+	err := r.db.GetContext(ctx, "INSERT INTO drivers (name, status) VALUES ($1, $2) RETURNING id, name, status, created_at, updated_at", name, StatusOffline)
+	if err != nil {
+		return nil, fmt.Errorf("create driver: %w", err)
+	}
+
+	return &driver, nil
+}
+
+func (r *Repository) GetByID(ctx context.Context, id string) (*Driver, error) {
+	var driver Driver
+
+	err := r.db.GetContext(ctx, &driver, "SELECT id, name, status, created_at, updated_at FROM drivers WHERE id = $1", id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("driver get by id: %w", err)
+	}
+
+	return &driver, err
+}
+
+func (r *Repository) List(ctx context.Context) ([]Driver, error) {
+	var drivers []Driver
+	err := r.db.SelectContext(ctx, &drivers, "SELECT id, name, status, created_at, updated_at FROM drivers")
+	if err != nil {
+		return []Driver{}, fmt.Errorf("list drivers: %w", err)
+	}
+
+	return drivers, nil
+}
