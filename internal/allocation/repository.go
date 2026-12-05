@@ -38,6 +38,7 @@ func (r *Repository) TryAllocate(ctx context.Context, rideId, driverId string) e
 	}
 
 	if latestRideStatus != booking.StatusPending {
+		tx.Rollback()
 		return ErrInvalidRide
 	}
 
