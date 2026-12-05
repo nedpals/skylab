@@ -2,6 +2,7 @@ package driver
 
 import (
 	"context"
+	"log/slog"
 	"strings"
 
 	"github.com/nedpals/skylab/internal/geo"
@@ -53,9 +54,20 @@ func (service *Service) UpdateLocation(ctx context.Context, id string, lat, lng 
 		return geo.ErrInvalidLocation
 	}
 
-	if _, err := service.driverRepo.GetByID(ctx, id); err != nil {
+	driver, err := service.driverRepo.GetByID(ctx, id)
+	if err != nil {
 		return err
 	}
 
-	return service.locations.Update(ctx, id, lat, lng)
+	if err := service.locations.Update(ctx, id, lat, lng); err != nil {
+		return err
+	}
+
+	if driver.Status == StatusOffline {
+		if err := service.driverRepo.TryGoOnline(ctx, id); err != nil {
+			slog.Error("issue updating driver status", "prev_status", driver.Status, "error", err)
+		}
+	}
+
+	return nil
 }
