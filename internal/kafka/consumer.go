@@ -45,13 +45,18 @@ func (c *EventConsumer) pollAndProcess(ctx context.Context, handler HandlerFunc)
 	for !iter.Done() {
 		record := iter.Next()
 		if err := handler(ctx, record); err != nil {
+			// TODO: add logging, move it to dead-letter events
 			if errors.Is(err, ErrInvalidEvent) {
-				c.client.CommitRecords(ctx, record)
+				if err := c.client.CommitRecords(ctx, record); err != nil {
+					return err
+				}
 			}
 			return err
 		}
 
-		c.client.CommitRecords(ctx, record)
+		if err := c.client.CommitRecords(ctx, record); err != nil {
+			return err
+		}
 	}
 
 	return nil
