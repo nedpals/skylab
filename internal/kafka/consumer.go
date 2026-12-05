@@ -33,14 +33,14 @@ func (c *EventConsumer) Run(ctx context.Context, handler HandlerFunc) error {
 }
 
 func (c *EventConsumer) pollAndProcess(ctx context.Context, handler HandlerFunc) error {
+	defer c.client.AllowRebalance()
+
 	fetches := c.client.PollRecords(ctx, 1)
 	if errs := fetches.Errors(); len(errs) > 0 {
 		return fmt.Errorf("consumer run: %s", fmt.Sprint(errs))
 	}
 
 	iter := fetches.RecordIter()
-
-	defer c.client.AllowRebalance()
 
 	for !iter.Done() {
 		record := iter.Next()
