@@ -28,8 +28,8 @@ func heartbeatKey(id string) string {
 	return driverKey(id) + ":heartbeat"
 }
 
-func DriverIdFromKey(driverKey string) string {
-	return strings.TrimLeft(driverKey, "driver:")
+func DeriveIdFromKey(driverKey string) string {
+	return strings.TrimPrefix(driverKey, "driver:")
 }
 
 const driverLocationsKey = "driver_locations"

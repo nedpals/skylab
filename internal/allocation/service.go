@@ -46,7 +46,7 @@ func (s *Service) FindAndAllocate(ctx context.Context, rideId string) error {
 	}
 
 	for _, driverKey := range foundDrivers {
-		driverId := driver.DriverIdFromKey(driverKey)
+		driverId := driver.DeriveIdFromKey(driverKey)
 
 		// check driver status
 		isDriverOnline, err := s.locations.IsOnline(ctx, driverId)
