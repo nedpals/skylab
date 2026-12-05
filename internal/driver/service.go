@@ -1,6 +1,10 @@
 package driver
 
-import "context"
+import (
+	"context"
+	"math"
+	"strings"
+)
 
 type Service struct {
 	driverRepo *Repository
@@ -36,5 +40,29 @@ func (service *Service) GetLocationByID(ctx context.Context, id string) (*Driver
 }
 
 func (service *Service) Create(ctx context.Context, name string) (*Driver, error) {
+	name = strings.TrimSpace(name)
+	if len(name) == 0 {
+		return nil, ErrInvalidName
+	}
 	return service.driverRepo.Create(ctx, name)
+}
+
+func (service *Service) UpdateLocation(ctx context.Context, id string, lat, lng float64) error {
+	if math.IsNaN(lat) || math.IsNaN(lng) ||
+		lat < -85.05112878 || lat > 85.05112878 ||
+		lng < -180 || lng > 180 {
+		return ErrInvalidLocation
+	}
+
+	if _, err := service.driverRepo.GetByID(ctx, id); err != nil {
+		return err
+	}
+
+	// i guess updating the driver status first is better rather
+	// than having redis only knowing the latest status
+	if err := service.driverRepo.UpdateStatus(ctx, id, StatusAvailable); err != nil {
+		return err
+	}
+
+	return service.locations.Update(ctx, id, lat, lng)
 }

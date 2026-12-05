@@ -10,6 +10,11 @@ import (
 	"github.com/nedpals/skylab/internal/httpapi/respond"
 )
 
+type UpdateLocationRequest struct {
+	Latitude  float64 `json:"lat"`
+	Longitude float64 `json:"lng"`
+}
+
 type DriverHandler struct {
 	driverService *driver.Service
 }
@@ -22,6 +27,7 @@ func NewDriverHandler(driverService *driver.Service) http.Handler {
 
 	r.Get("/", handler.List)
 	r.Post("/", handler.Create)
+	r.Patch("/{id}/location", handler.UpdateLocation)
 	return r
 }
 
@@ -66,4 +72,20 @@ func (handler *DriverHandler) GetLocation(w http.ResponseWriter, req *http.Reque
 	}
 
 	respond.JSON(w, http.StatusOK, pos)
+}
+
+func (handler *DriverHandler) UpdateLocation(w http.ResponseWriter, req *http.Request) {
+	driverId := chi.URLParam(req, "id")
+	updateLocPayload, err := bodyparse.ToStruct[UpdateLocationRequest](req)
+	if err != nil {
+		respond.Status(w, http.StatusBadRequest)
+		return
+	}
+
+	if err := handler.driverService.UpdateLocation(req.Context(), driverId, updateLocPayload.Latitude, updateLocPayload.Longitude); err != nil {
+		respond.Error(w, err)
+		return
+	}
+
+	respond.Message(w, http.StatusOK, "driver location updated successfully")
 }

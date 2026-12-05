@@ -52,3 +52,11 @@ func (r *Repository) List(ctx context.Context) ([]Driver, error) {
 
 	return drivers, nil
 }
+
+func (r *Repository) UpdateStatus(ctx context.Context, id string, newStatus DriverStatus) error {
+	_, err := r.db.Exec("UPDATE drivers SET status = $1 WHERE id = $2", newStatus, id)
+	if err != nil {
+		return err
+	}
+	return nil
+}
