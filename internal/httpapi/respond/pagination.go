@@ -4,7 +4,7 @@ import "net/http"
 
 type Pagination[T any] struct {
 	// TODO: page
-	Data []T
+	Data []T `json:"data"`
 }
 
 func Paginate[T any](w http.ResponseWriter, statusCode int, data []T) error {
