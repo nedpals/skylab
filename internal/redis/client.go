@@ -5,10 +5,12 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-func New(cfg config.Config) *redis.Client {
-	client := redis.NewClient(&redis.Options{
-		Addr: cfg.RedisAddr,
-		DB:   0,
-	})
-	return client
+func New(cfg config.Config) (*redis.Client, error) {
+	opts, err := redis.ParseURL(cfg.RedisURL)
+	if err != nil {
+		return nil, err
+	}
+
+	client := redis.NewClient(opts)
+	return client, err
 }

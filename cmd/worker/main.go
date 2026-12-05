@@ -43,7 +43,10 @@ func run() error {
 	defer db.Close()
 
 	// redis
-	redisClient := redis.New(cfg)
+	redisClient, err := redis.New(cfg)
+	if err != nil {
+		return err
+	}
 	defer redisClient.Close()
 
 	kafkaClient, err := kgo.NewClient(

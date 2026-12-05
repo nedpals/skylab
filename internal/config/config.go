@@ -10,7 +10,7 @@ import (
 type Config struct {
 	HTTPAddr     string
 	DatabaseURL  string
-	RedisAddr    string
+	RedisURL     string
 	KafkaBrokers []string
 }
 
@@ -27,7 +27,7 @@ func Load() Config {
 	return Config{
 		HTTPAddr:     getEnvOrDefault("HTTP_ADDR", ":7373"),
 		DatabaseURL:  os.Getenv("DATABASE_URL"),
-		RedisAddr:    getEnvOrDefault("REDIS_ADDR", "localhost:6379"),
+		RedisURL:     getEnvOrDefault("REDIS_ADDR", "redis://localhost:6379/0"),
 		KafkaBrokers: strings.Split(getEnvOrDefault("KAFKA_HOST", "localhost:9092"), ","),
 	}
 }
