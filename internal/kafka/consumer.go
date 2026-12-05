@@ -23,6 +23,16 @@ func NewEventConsumer(client *kgo.Client) *EventConsumer {
 }
 
 func (c *EventConsumer) Run(ctx context.Context, handler HandlerFunc) error {
+	for ctx.Err() == nil {
+		if err := c.pollAndProcess(ctx, handler); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (c *EventConsumer) pollAndProcess(ctx context.Context, handler HandlerFunc) error {
 	fetches := c.client.PollRecords(ctx, 1)
 	if errs := fetches.Errors(); len(errs) > 0 {
 		return fmt.Errorf("consumer run: %s", fmt.Sprint(errs))
