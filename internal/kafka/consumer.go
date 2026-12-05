@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/twmb/franz-go/pkg/kgo"
 )
@@ -44,18 +45,18 @@ func (c *EventConsumer) pollAndProcess(ctx context.Context, handler HandlerFunc)
 
 	for !iter.Done() {
 		record := iter.Next()
+
 		if err := handler(ctx, record); err != nil {
-			// TODO: add logging, move it to dead-letter events
-			if errors.Is(err, ErrInvalidEvent) {
-				if err := c.client.CommitRecords(ctx, record); err != nil {
-					return err
-				}
+			if !errors.Is(err, ErrInvalidEvent) {
+				return err
 			}
-			return err
+
+			// TODO: move it to dead-letter topics
+			slog.Warn("skipping invalid event", "offset", record.Offset, "error", err)
 		}
 
 		if err := c.client.CommitRecords(ctx, record); err != nil {
-			return err
+			return fmt.Errorf("commit record: %w", err)
 		}
 	}
 
