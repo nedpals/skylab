@@ -42,7 +42,7 @@ func (r *Repository) TryAllocate(ctx context.Context, rideId, driverId string) e
 	}
 
 	// lets try to reserve a driver first
-	res, err := tx.ExecContext(ctx, "UPDATE drivers SET status = $1 WHERE id = $2 AND status = $3", driver.StatusReserved, driverId, driver.StatusAvailable)
+	res, err := tx.ExecContext(ctx, "UPDATE drivers SET status = $1, updated_at = NOW() WHERE id = $2 AND status = $3", driver.StatusReserved, driverId, driver.StatusAvailable)
 	if err != nil {
 		return fmt.Errorf("try allocate: %w", err)
 	}
@@ -56,7 +56,7 @@ func (r *Repository) TryAllocate(ctx context.Context, rideId, driverId string) e
 		return ErrNotReserved
 	}
 
-	if _, err := tx.ExecContext(ctx, "UPDATE rides SET driver_id = $1, status = $2 WHERE id = $3 AND status = $4", driverId, booking.StatusMatched, rideId, booking.StatusPending); err != nil {
+	if _, err := tx.ExecContext(ctx, "UPDATE rides SET driver_id = $1, status = $2, updated_at = NOW() WHERE id = $3 AND status = $4", driverId, booking.StatusMatched, rideId, booking.StatusPending); err != nil {
 		return fmt.Errorf("try allocate: %w", err)
 	}
 

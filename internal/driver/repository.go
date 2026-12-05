@@ -54,7 +54,7 @@ func (r *Repository) List(ctx context.Context) ([]Driver, error) {
 }
 
 func (r *Repository) UpdateStatus(ctx context.Context, id string, newStatus DriverStatus) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE drivers SET status = $1 WHERE id = $2", newStatus, id)
+	_, err := r.db.ExecContext(ctx, "UPDATE drivers SET status = $1, updated_at = NOW() WHERE id = $2", newStatus, id)
 	if err != nil {
 		return err
 	}
