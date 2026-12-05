@@ -44,10 +44,10 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*Driver, error) {
 }
 
 func (r *Repository) List(ctx context.Context) ([]Driver, error) {
-	var drivers []Driver
+	drivers := []Driver{}
 	err := r.db.SelectContext(ctx, &drivers, "SELECT id, name, status, created_at, updated_at FROM drivers")
 	if err != nil {
-		return []Driver{}, fmt.Errorf("list drivers: %w", err)
+		return make([]Driver, 0), fmt.Errorf("list drivers: %w", err)
 	}
 
 	return drivers, nil
