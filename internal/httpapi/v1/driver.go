@@ -10,7 +10,11 @@ import (
 	"github.com/nedpals/skylab/internal/httpapi/respond"
 )
 
-type UpdateLocationRequest struct {
+type CreateDriverRequest struct {
+	Name string `json:"name"`
+}
+
+type UpdateDriverLocationRequest struct {
 	Latitude  float64 `json:"lat"`
 	Longitude float64 `json:"lng"`
 }
@@ -42,14 +46,13 @@ func (handler *DriverHandler) List(w http.ResponseWriter, req *http.Request) {
 }
 
 func (handler *DriverHandler) Create(w http.ResponseWriter, req *http.Request) {
-	body, err := bodyparse.FromJSONMap(req)
+	body, err := bodyparse.ToStruct[CreateDriverRequest](req)
 	if err != nil {
 		respond.Status(w, http.StatusBadRequest)
 		return
 	}
 
-	// TODO: structure of the body should be properly validated
-	if _, err := handler.driverService.Create(req.Context(), body["name"].(string)); err != nil {
+	if _, err := handler.driverService.Create(req.Context(), body.Name); err != nil {
 		respond.Error(w, err)
 		return
 	}
@@ -76,7 +79,7 @@ func (handler *DriverHandler) GetLocation(w http.ResponseWriter, req *http.Reque
 
 func (handler *DriverHandler) UpdateLocation(w http.ResponseWriter, req *http.Request) {
 	driverId := chi.URLParam(req, "id")
-	updateLocPayload, err := bodyparse.ToStruct[UpdateLocationRequest](req)
+	updateLocPayload, err := bodyparse.ToStruct[UpdateDriverLocationRequest](req)
 	if err != nil {
 		respond.Status(w, http.StatusBadRequest)
 		return
