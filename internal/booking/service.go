@@ -19,8 +19,8 @@ func NewService(bookingRepo *Repository, producer *kafka.EventProducer) *Service
 	}
 }
 
-func (service *Service) Create(ctx context.Context, driverId string, pickupLat, pickupLng float64) (*Ride, error) {
-	ride, err := service.bookingRepo.Create(ctx, driverId, pickupLat, pickupLng)
+func (service *Service) Create(ctx context.Context, pickupLat, pickupLng float64) (*Ride, error) {
+	ride, err := service.bookingRepo.Create(ctx, pickupLat, pickupLng)
 	if err != nil {
 		return nil, err
 	}

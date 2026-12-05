@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -24,6 +25,10 @@ func driverKey(id string) string {
 
 func heartbeatKey(id string) string {
 	return driverKey(id) + ":heartbeat"
+}
+
+func DriverIdFromKey(driverKey string) string {
+	return strings.TrimLeft(driverKey, "driver:")
 }
 
 const driverLocationsKey = "driver_locations"
@@ -65,7 +70,7 @@ func (store *LocationStore) Get(ctx context.Context, driverId string) (lat, lng 
 }
 
 func (store *LocationStore) FindNearby(ctx context.Context, lat, lng float64, radiusKm float64, limit int) ([]string, error) {
-	driverIds, err := store.redisClient.GeoSearch(ctx, driverLocationsKey, &redis.GeoSearchQuery{
+	driverKeys, err := store.redisClient.GeoSearch(ctx, driverLocationsKey, &redis.GeoSearchQuery{
 		Latitude:   lat,
 		Longitude:  lng,
 		Radius:     radiusKm,
@@ -78,7 +83,7 @@ func (store *LocationStore) FindNearby(ctx context.Context, lat, lng float64, ra
 		return nil, fmt.Errorf("find nearby drivers: %w", err)
 	}
 
-	return driverIds, nil
+	return driverKeys, nil
 }
 
 func (store *LocationStore) IsOnline(ctx context.Context, driverId string) (bool, error) {
@@ -88,4 +93,13 @@ func (store *LocationStore) IsOnline(ctx context.Context, driverId string) (bool
 	}
 
 	return heartbeatLeft > 0, err
+}
+
+func (store *LocationStore) RemoveLocation(ctx context.Context, driverId string) error {
+	_, err := store.redisClient.ZRem(ctx, driverLocationsKey, driverKey(driverId)).Result()
+	if err != nil {
+		return fmt.Errorf("remove driver location: %w", err)
+	}
+
+	return nil
 }

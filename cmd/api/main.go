@@ -17,6 +17,7 @@ import (
 	"github.com/nedpals/skylab/internal/kafka"
 	"github.com/nedpals/skylab/internal/postgres"
 	"github.com/nedpals/skylab/internal/redis"
+	"github.com/twmb/franz-go/pkg/kgo"
 )
 
 func main() {
@@ -48,7 +49,9 @@ func run() error {
 	redisClient := redis.New(cfg)
 	defer redisClient.Close()
 
-	kafkaClient, err := kafka.New(cfg)
+	kafkaClient, err := kgo.NewClient(
+		kgo.SeedBrokers(cfg.KafkaBrokers...),
+	)
 	if err != nil {
 		return err
 	}

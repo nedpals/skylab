@@ -12,13 +12,17 @@ const (
 )
 
 type RideRequestedEvent struct {
-	EventID uuid.UUID `json:"event_id"`
-	Ride
+	EventID         uuid.UUID `json:"event_id"`
+	RideID          uuid.UUID `json:"ride_id"`
+	PickupLatitude  float64   `json:"pickup_lat"`
+	PickupLongitude float64   `json:"pickup_lng"`
 }
 
 func NewRideRequestedEvent(ride *Ride) RideRequestedEvent {
 	return RideRequestedEvent{
-		EventID: uuid.New(),
-		Ride:    *ride,
+		EventID:         uuid.New(),
+		RideID:          ride.ID,
+		PickupLatitude:  ride.PickupLatitude,
+		PickupLongitude: ride.PickupLongitude,
 	}
 }

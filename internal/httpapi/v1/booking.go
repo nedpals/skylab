@@ -11,7 +11,6 @@ import (
 )
 
 type CreateRideRequest struct {
-	DriverID        string  `json:"driver_id"`
 	PickupLatitude  float64 `json:"pickup_lat"`
 	PickupLongitude float64 `json:"pickup_lng"`
 }
@@ -43,7 +42,7 @@ func (handler *BookingHandler) Create(w http.ResponseWriter, req *http.Request) 
 		return
 	}
 
-	ride, err := handler.bookingService.Create(req.Context(), body.DriverID, body.PickupLatitude, body.PickupLongitude)
+	ride, err := handler.bookingService.Create(req.Context(), body.PickupLatitude, body.PickupLongitude)
 	if err != nil {
 		respond.Error(w, err)
 		return
