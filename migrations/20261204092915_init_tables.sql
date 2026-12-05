@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS rides (
     driver_id UUID NOT NULL REFERENCES drivers(id),
     pickup_lat DOUBLE PRECISION NOT NULL,
     pickup_lng DOUBLE PRECISION NOT NULL,
-    status TEXT -- should be enum also but whatever
+    status TEXT, -- should be enum also but whatever
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
