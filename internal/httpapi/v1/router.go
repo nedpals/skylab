@@ -15,6 +15,6 @@ func NewRouter(bookingService *booking.Service, driverService *driver.Service, p
 
 	mux := chi.NewRouter()
 	mux.Handle("/booking", bookingHandler)
-	mux.Handle("/driver", driverHandler)
+	mux.Handle("/drivers", driverHandler)
 	return mux
 }
