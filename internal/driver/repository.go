@@ -21,7 +21,7 @@ func NewRepository(db *sqlx.DB) *Repository {
 
 func (r *Repository) Create(ctx context.Context, name string) (*Driver, error) {
 	var driver Driver
-	err := r.db.GetContext(ctx, "INSERT INTO drivers (name, status) VALUES ($1, $2) RETURNING id, name, status, created_at, updated_at", name, StatusOffline)
+	err := r.db.GetContext(ctx, &driver, "INSERT INTO drivers (name, status) VALUES ($1, $2) RETURNING id, name, status, created_at, updated_at", name, StatusOffline)
 	if err != nil {
 		return nil, fmt.Errorf("create driver: %w", err)
 	}
