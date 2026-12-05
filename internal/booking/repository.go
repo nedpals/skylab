@@ -47,3 +47,11 @@ func (r *Repository) GetByID(ctx context.Context, id string) (*Ride, error) {
 
 	return &ride, err
 }
+
+func (r *Repository) UpdateStatus(ctx context.Context, id string, newStatus RideStatus) error {
+	_, err := r.db.Exec("UPDATE rides SET status = $1 WHERE id = $2", newStatus, id)
+	if err != nil {
+		return err
+	}
+	return nil
+}

@@ -75,5 +75,10 @@ func (s *Service) FindAndAllocate(ctx context.Context, rideId string) error {
 		return nil
 	}
 
-	return ErrNoAvailableDrivers
+	// if not drivers available, set booking to unmatch
+	if err := s.bookingRepo.UpdateStatus(ctx, rideId, booking.StatusUnmatched); err != nil {
+		return err
+	}
+
+	return nil
 }
