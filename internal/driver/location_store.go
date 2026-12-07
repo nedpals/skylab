@@ -68,7 +68,8 @@ func (store *LocationStore) Get(ctx context.Context, driverId string) (lat, lng 
 		return -1, -1, fmt.Errorf("get driver location: %w", err)
 	}
 
-	if len(pos) == 0 {
+	// do a nil check on first member because of how redis geopos represents missing member
+	if len(pos) == 0 || pos[0] == nil {
 		return -1, -1, ErrNotFound
 	}
 
