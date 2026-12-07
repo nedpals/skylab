@@ -2,7 +2,7 @@ package driver
 
 import (
 	"context"
-	"log/slog"
+	"fmt"
 	"strings"
 
 	"github.com/nedpals/skylab/internal/geo"
@@ -65,7 +65,7 @@ func (service *Service) UpdateLocation(ctx context.Context, id string, lat, lng 
 
 	if driver.Status == StatusOffline {
 		if err := service.driverRepo.TryGoOnline(ctx, id); err != nil {
-			slog.Error("issue updating driver status", "prev_status", driver.Status, "error", err)
+			return fmt.Errorf("make driver available: %w", err)
 		}
 	}
 
