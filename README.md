@@ -87,7 +87,50 @@ kubectl get pods -o wide
 kubectl logs -f deployment/skylab-worker
 ```
 
-# troubleshoot
+## testing
+Scale worker pods to 3 replicas, get the last pod, and delete it
+```sh
+kubectl scale deployment skylab-worker --replicas=3
+kubectl get pods
+kubectl delete pod skylab-worker-<last-pod-id>
+kubectl get pods -w
+```
+
+K8s should replace the removed pod. Kafka should also rebalance its consumer group as well
+
+## troubleshoot
+
+I'm using orbstack for the GUI management but I'll put it here to take notes:
+
+List all pods
+```sh
+kubectl get pods
+```
+
+Describe the specific pod
+```sh
+kubectl describe pod <pod-name>
+```
+
+Get current logs of specific pod
+
+```sh
+kubectl logs <pod-name>
+
+# for crashed container
+kubectl logs <pod-name> --previous
+```
+
+Inspect cluster events
+
+```sh
+kubectl get events
+```
+
+Run a container inside the cluster
+```sh
+kubectl exec -it NAME -- <command>
+```
 
 When making changes to Dockerfile when it is already deployed, do:
 
