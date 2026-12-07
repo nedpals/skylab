@@ -18,5 +18,5 @@ CREATE TABLE IF NOT EXISTS rides (
 );
 
 -- +goose Down
-DROP TABLE IF EXISTS drivers;
 DROP TABLE IF EXISTS rides;
+DROP TABLE IF EXISTS drivers;
