@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: skylab-api
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: skylab-api
+
+  ports:
+    - port: 80
+      targetPort: 7373

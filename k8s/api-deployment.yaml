@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: skylab-api
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: skylab-api
+
+  template:
+    metadata:
+      labels:
+        app: skylab-api
+
+    spec:
+      containers:
+        - name: api
+          image: skylab-api:dev
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 7373
+          envFrom:
+            - configMapRef:
+                name: skylab-config
+            - secretRef:
+                name: skylab-secret
+
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 7373
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 7373
+            periodSeconds: 10
