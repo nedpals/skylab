@@ -76,6 +76,17 @@ kubectl port-forward service/skylab-api 8080:80
 curl http://localhost:8080/healthz
 ```
 
+7. Apply worker deployment
+```sh
+kubectl apply -f k8s/worker-deployment.yaml
+
+# For verification
+kubectl get deployments
+kubectl get replicasets
+kubectl get pods -o wide
+kubectl logs -f deployment/skylab-worker
+```
+
 # troubleshoot
 
 When making changes to Dockerfile when it is already deployed, do:

@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: skylab-worker
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: skylab-worker
+
+  template:
+    metadata:
+      labels:
+        app: skylab-worker
+
+    spec:
+      containers:
+        - name: worker
+          image: skylab-worker:dev
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef:
+                name: skylab-config
+            - secretRef:
+                name: skylab-secret
