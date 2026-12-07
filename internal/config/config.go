@@ -27,7 +27,7 @@ func Load() Config {
 	return Config{
 		HTTPAddr:     getEnvOrDefault("HTTP_ADDR", ":7373"),
 		DatabaseURL:  os.Getenv("DATABASE_URL"),
-		RedisURL:     getEnvOrDefault("REDIS_ADDR", "redis://localhost:6379/0"),
+		RedisURL:     getEnvOrDefault("REDIS_URL", "redis://localhost:6379/0"),
 		KafkaBrokers: strings.Split(getEnvOrDefault("KAFKA_HOST", "localhost:9092"), ","),
 	}
 }
