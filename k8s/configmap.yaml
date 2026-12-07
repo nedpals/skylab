@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: skylab-config
+
+data:
+  SKYLAB_ENVIRONMENT: "production"
+  HTTP_ADDR: ":7373"
+  KAFKA_HOST: "kafka-broker.orb.local:39092"
