@@ -42,15 +42,17 @@ func (store *LocationStore) Update(ctx context.Context, driverId string, lat flo
 	}
 
 	_, err := store.redisClient.TxPipelined(ctx, func(p redis.Pipeliner) error {
-		p.GeoAdd(ctx, driverLocationsKey, &redis.GeoLocation{
+		err := p.GeoAdd(ctx, driverLocationsKey, &redis.GeoLocation{
 			Name:      driverKey(driverId),
 			Latitude:  lat,
 			Longitude: lng,
-		})
+		}).Err()
 
-		p.Set(ctx, heartbeatKey(driverId), 1, heartbeatTTL)
+		if err == nil {
+			p.Set(ctx, heartbeatKey(driverId), 1, heartbeatTTL)
+		}
 
-		return nil
+		return err
 	})
 
 	if err != nil {
