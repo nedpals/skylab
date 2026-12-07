@@ -18,3 +18,7 @@ FROM alpine:3
 RUN apk add --no-cache ca-certificates
 
 COPY --from=builder /bin/skylab /usr/local/bin/skylab
+
+USER 65532:65532
+
+ENTRYPOINT ["/usr/local/bin/skylab"]
