@@ -65,12 +65,9 @@ func run() error {
 	producer := kafka.NewEventProducer(kafkaClient)
 
 	// repositories
+	outboxRepo := outbox.NewRepository(db)
 	bookingRepo := booking.NewRepository(db)
 	driverRepo := driver.NewRepository(db)
-
-	// outbox relay
-	outboxRepo := outbox.NewRepository(db)
-	outboxRelay := outbox.NewRelay(outboxRepo, producer)
 
 	// services
 	bookingService := booking.NewService(bookingRepo, outboxRepo, producer)
@@ -90,8 +87,6 @@ func run() error {
 	}
 
 	errCh := make(chan error, 1)
-
-	go outboxRelay.Run(ctx)
 
 	go func() {
 		slog.Info("API started", "addr", cfg.HTTPAddr)

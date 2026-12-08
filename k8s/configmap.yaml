@@ -7,4 +7,4 @@ metadata:
 data:
   SKYLAB_ENVIRONMENT: "production"
   HTTP_ADDR: ":7373"
-  KAFKA_HOST: "kafka-broker.orb.local:39092"
+  KAFKA_HOST: "kafka.skylab.orb.local:39092"

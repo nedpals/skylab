@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: skylab-relay
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: skylab-relay
+
+  template:
+    metadata:
+      labels:
+        app: skylab-relay
+
+    spec:
+      containers:
+        - name: relay
+          image: skylab-relay:dev
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef:
+                name: skylab-config
+            - secretRef:
+                name: skylab-secret
