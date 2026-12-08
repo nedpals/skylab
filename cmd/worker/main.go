@@ -12,6 +12,7 @@ import (
 	"github.com/nedpals/skylab/internal/config"
 	"github.com/nedpals/skylab/internal/driver"
 	"github.com/nedpals/skylab/internal/kafka"
+	"github.com/nedpals/skylab/internal/outbox"
 	"github.com/nedpals/skylab/internal/postgres"
 	"github.com/nedpals/skylab/internal/redis"
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -52,7 +53,6 @@ func run() error {
 	kafkaClient, err := kgo.NewClient(
 		kgo.SeedBrokers(cfg.KafkaBrokers...),
 		kgo.ConsumerGroup("allocation-workers"),
-		kgo.ConsumeTopics(string(booking.TopicRideRequested)),
 		kgo.DisableAutoCommit(),
 		kgo.BlockRebalanceOnPoll(),
 	)
@@ -63,6 +63,7 @@ func run() error {
 
 	locationStore := driver.NewLocationStore(redisClient)
 	consumer := kafka.NewEventConsumer(kafkaClient)
+	consumer.Middlware(outbox.ValidateEventID)
 
 	// repositories
 	allocationRepo := allocation.NewRepository(db)
@@ -72,5 +73,7 @@ func run() error {
 	allocationService := allocation.NewService(allocationRepo, bookingRepo, locationStore)
 
 	handler := allocation.NewHandler(allocationService)
-	return consumer.Run(ctx, handler.HandleRideRequested)
+	consumer.Handle(booking.TopicRideRequested, handler.HandleRideRequested)
+
+	return consumer.Run(ctx)
 }
