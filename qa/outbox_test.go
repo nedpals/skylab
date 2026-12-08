@@ -66,7 +66,7 @@ func TestHTTPBookingSurvivesKafkaOutage(t *testing.T) {
 	if !refreshed {
 		t.Fatal("fixture heartbeat expired before setup completed")
 	}
-	worker := startConsumer(t, string(booking.TopicRideRequested), uuid.NewString(), allocation.NewHandler(f.match).HandleRideRequested)
+	worker := startAllocationConsumer(t, string(booking.TopicRideRequested), uuid.NewString(), allocation.NewHandler(f.match).HandleRideRequested)
 	restoreKafka()
 
 	recoveryCtx := testContext(t, 10*time.Second)

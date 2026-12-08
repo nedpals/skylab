@@ -19,6 +19,8 @@ To reproduce one failure, replace `./...` with `./qa -run '^TestName$'`. The fix
 
 Run the booking and outbox scenarios with `./qa -run 'Outbox|KafkaOutage|HTTPBookingToKafka'`. The outage tests block only the relay producer's connections to the QA Kafka broker, then restore access to the same broker.
 
+Run the consumer checks with `./qa -run '^TestKafka'`. The fixtures subscribe through registered handlers and use the worker's `event_id` middleware. One test deliberately pre-subscribes to a topic without a handler and verifies that the same group can replay the record after registering the handler.
+
 ## Kubernetes smoke test on OrbStack
 
 Keep the QA Compose project running, then start OrbStack Kubernetes and build the three QA images.

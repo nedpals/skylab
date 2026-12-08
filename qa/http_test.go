@@ -99,7 +99,7 @@ func TestHTTPBookingToKafkaToAllocation(t *testing.T) {
 	topic := string(booking.TopicRideRequested)
 	createBookingTopic(t, producer)
 	group := uuid.NewString()
-	worker := startConsumer(t, topic, group, allocation.NewHandler(f.match).HandleRideRequested)
+	worker := startAllocationConsumer(t, topic, group, allocation.NewHandler(f.match).HandleRideRequested)
 	relay := startOutboxRelay(t, f.outbox, producer)
 	router := httpapi.NewRouter(booking.NewService(f.rides, f.outbox, nil), driver.NewService(f.drivers, f.locations))
 	server := httptest.NewServer(router)

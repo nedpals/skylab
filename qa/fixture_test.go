@@ -234,24 +234,32 @@ func createTopic(t *testing.T, ctx context.Context, client *kgo.Client, topic st
 	}
 }
 
-func publish(t *testing.T, ctx context.Context, client *kgo.Client, topic string, value []byte) *kgo.Record {
+func publish(t *testing.T, ctx context.Context, client *kgo.Client, topic string, value []byte, headers ...kgo.RecordHeader) *kgo.Record {
 	t.Helper()
-	record, err := client.ProduceSync(ctx, &kgo.Record{Topic: topic, Value: value}).First()
+	record, err := client.ProduceSync(ctx, &kgo.Record{Topic: topic, Value: value, Headers: headers}).First()
 	must(t, err)
 	return record
 }
 
-func startConsumer(t *testing.T, topic, group string, handler func(context.Context, *kgo.Record) error) <-chan error {
+func startAllocationConsumer(t *testing.T, topic, group string, handler kafka.HandlerFunc) <-chan error {
 	t.Helper()
 	client, err := kgo.NewClient(kgo.SeedBrokers(kafkaBroker), kgo.ConsumerGroup(group),
-		kgo.ConsumeTopics(topic), kgo.DisableAutoCommit(), kgo.BlockRebalanceOnPoll())
+		kgo.DisableAutoCommit(), kgo.BlockRebalanceOnPoll())
 	must(t, err)
+	consumer := kafka.NewEventConsumer(client)
+	consumer.Middlware(outbox.ValidateEventID)
+	consumer.Handle(kafka.Topic(topic), handler)
+	return startConsumer(t, client, consumer)
+}
+
+func startConsumer(t *testing.T, client *kgo.Client, consumer *kafka.EventConsumer) <-chan error {
+	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	result := make(chan error, 1)
 	go func() {
 		defer close(done)
-		err := kafka.NewEventConsumer(client).Run(ctx, handler)
+		err := consumer.Run(ctx)
 		client.Close()
 		result <- err
 	}()
