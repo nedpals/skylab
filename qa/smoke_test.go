@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/nedpals/skylab/internal/booking"
 	"github.com/nedpals/skylab/internal/driver"
+	"github.com/redis/go-redis/v9"
 )
 
 func TestKubernetesHTTPAllocationSmoke(t *testing.T) {
@@ -21,10 +22,15 @@ func TestKubernetesHTTPAllocationSmoke(t *testing.T) {
 	if baseURL == "" {
 		t.Skip("set SKYLAB_QA_K8S_URL to the port-forward URL for the isolated QA namespace")
 	}
-	runHTTPAllocation(t, baseURL)
+	var fixtureRedis *redis.Client
+	if os.Getenv("SKYLAB_QA_K8S_REDIS_FIXTURE") == "1" {
+		fixtureRedis = redis.NewClient(&redis.Options{Addr: redisAddr})
+		t.Cleanup(func() { fixtureRedis.Close() })
+	}
+	runHTTPAllocation(t, baseURL, fixtureRedis)
 }
 
-func runHTTPAllocation(t *testing.T, baseURL string) {
+func runHTTPAllocation(t *testing.T, baseURL string, fixtureRedis *redis.Client) {
 	t.Helper()
 	ctx := testContext(t, 20*time.Second)
 	client := &http.Client{Timeout: 2 * time.Second}
@@ -76,6 +82,25 @@ func runHTTPAllocation(t *testing.T, baseURL string) {
 	expect("PATCH", "/api/v1/drivers/"+d.ID.String()+"/location", goodPosition, 200)
 	if status := getDriver(driverName).Status; status != driver.StatusAvailable {
 		t.Fatalf("driver state after location update=%s; want available", status)
+	}
+	if fixtureRedis != nil {
+		// Keep the QA driver eligible during the relay smoke check.
+		key := "driver:" + d.ID.String() + ":heartbeat"
+		extended, err := fixtureRedis.Expire(ctx, key, 30*time.Second).Result()
+		must(t, err)
+		if !extended {
+			t.Fatal("QA driver heartbeat expired before the fixture could extend it")
+		}
+		t.Cleanup(func() {
+			cleanupCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			if err := fixtureRedis.ZRem(cleanupCtx, "driver_locations", "driver:"+d.ID.String()).Err(); err != nil {
+				t.Errorf("remove QA driver location: %v", err)
+			}
+			if err := fixtureRedis.Del(cleanupCtx, key).Err(); err != nil {
+				t.Errorf("remove QA driver heartbeat: %v", err)
+			}
+		})
 	}
 	var created struct {
 		RideID uuid.UUID `json:"ride_id"`

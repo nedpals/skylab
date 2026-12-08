@@ -104,7 +104,7 @@ func TestHTTPBookingToKafkaToAllocation(t *testing.T) {
 	router := httpapi.NewRouter(booking.NewService(f.rides, f.outbox, nil), driver.NewService(f.drivers, f.locations))
 	server := httptest.NewServer(router)
 	t.Cleanup(server.Close)
-	runHTTPAllocation(t, server.URL)
+	runHTTPAllocation(t, server.URL, nil)
 	select {
 	case err := <-worker:
 		t.Fatalf("worker stopped unexpectedly: %v", err)
