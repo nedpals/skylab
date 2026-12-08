@@ -17,6 +17,8 @@ The Go integration tests use a new PostgreSQL database per fixture, dedicated Re
 
 To reproduce one failure, replace `./...` with `./qa -run '^TestName$'`. The fixture only targets loopback ports 15483, 16483, and 19083.
 
+Run the booking and outbox scenarios with `./qa -run 'Outbox|KafkaOutage|HTTPBookingToKafka'`. The outage tests block only the relay producer's connections to the QA Kafka broker, then restore access to the same broker.
+
 ## Kubernetes smoke test on OrbStack
 
 Keep the QA Compose project running. Build the two QA images and run the smoke script.

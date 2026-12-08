@@ -1,8 +1,6 @@
 package qa
 
 import (
-	"encoding/json"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,7 +12,6 @@ import (
 	"github.com/nedpals/skylab/internal/booking"
 	"github.com/nedpals/skylab/internal/driver"
 	"github.com/nedpals/skylab/internal/httpapi"
-	"github.com/nedpals/skylab/internal/kafka"
 	"github.com/twmb/franz-go/pkg/kerr"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"github.com/twmb/franz-go/pkg/kmsg"
@@ -59,7 +56,7 @@ func TestHTTPHealth(t *testing.T) {
 
 func TestHTTPRejectsInvalidDomainInput(t *testing.T) {
 	f := newFixture(t, true)
-	router := httpapi.NewRouter(booking.NewService(f.rides, nil), driver.NewService(f.drivers, f.locations))
+	router := httpapi.NewRouter(booking.NewService(f.rides, f.outbox, nil), driver.NewService(f.drivers, f.locations))
 	id := f.createDriver(t, driver.StatusOffline)
 	for _, test := range []struct{ name, method, path, body string }{
 		{"out-of-range pickup", "POST", "/api/v1/rides", `{"pickup_lat":91,"pickup_lng":0}`},
@@ -103,13 +100,19 @@ func TestHTTPBookingToKafkaToAllocation(t *testing.T) {
 	createBookingTopic(t, producer)
 	group := uuid.NewString()
 	worker := startConsumer(t, topic, group, allocation.NewHandler(f.match).HandleRideRequested)
-	router := httpapi.NewRouter(booking.NewService(f.rides, kafka.NewEventProducer(producer)), driver.NewService(f.drivers, f.locations))
+	relay := startOutboxRelay(t, f.outbox, producer)
+	router := httpapi.NewRouter(booking.NewService(f.rides, f.outbox, nil), driver.NewService(f.drivers, f.locations))
 	server := httptest.NewServer(router)
 	t.Cleanup(server.Close)
 	runHTTPAllocation(t, server.URL)
 	select {
 	case err := <-worker:
 		t.Fatalf("worker stopped unexpectedly: %v", err)
+	default:
+	}
+	select {
+	case err := <-relay:
+		t.Fatalf("outbox relay stopped unexpectedly: %v", err)
 	default:
 	}
 }
@@ -123,27 +126,6 @@ func createBookingTopic(t *testing.T, client *kgo.Client) {
 	must(t, err)
 	if len(resp.Topics) != 1 || (resp.Topics[0].ErrorCode != 0 && resp.Topics[0].ErrorCode != kerr.TopicAlreadyExists.Code) {
 		t.Fatalf("create booking topic: %+v", resp.Topics)
-	}
-}
-
-func TestHTTPBookingDoesNotAcknowledgeAnUndeliverableRide(t *testing.T) {
-	f := newFixture(t, false)
-	// Bind a real socket but never accept/read Kafka traffic. Other services stay healthy.
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	must(t, err)
-	t.Cleanup(func() { listener.Close() })
-	producer, err := kgo.NewClient(kgo.SeedBrokers(listener.Addr().String()), kgo.RequestTimeoutOverhead(250*time.Millisecond), kgo.RecordDeliveryTimeout(time.Second))
-	must(t, err)
-	t.Cleanup(producer.Close)
-	router := httpapi.NewRouter(booking.NewService(f.rides, kafka.NewEventProducer(producer)), nil)
-	rec := request(router, "POST", "/api/v1/rides", goodPickup, "application/json")
-	if rec.Code >= 200 && rec.Code < 300 {
-		var response struct {
-			RideID uuid.UUID `json:"ride_id"`
-		}
-		must(t, json.Unmarshal(rec.Body.Bytes(), &response))
-		f.checkRide(t, response.RideID.String(), booking.StatusPending, "")
-		t.Errorf("API acknowledged ride %s with HTTP %d although Kafka could not accept the event and the ride remained pending", response.RideID, rec.Code)
 	}
 }
 

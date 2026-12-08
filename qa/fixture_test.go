@@ -18,6 +18,7 @@ import (
 	"github.com/nedpals/skylab/internal/booking"
 	"github.com/nedpals/skylab/internal/driver"
 	"github.com/nedpals/skylab/internal/kafka"
+	"github.com/nedpals/skylab/internal/outbox"
 	"github.com/redis/go-redis/v9"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"github.com/twmb/franz-go/pkg/kmsg"
@@ -38,6 +39,7 @@ type fixture struct {
 	db         *sqlx.DB
 	rdb        *redis.Client
 	rides      *booking.Repository
+	outbox     *outbox.Repository
 	drivers    *driver.Repository
 	locations  *driver.LocationStore
 	allocation *allocation.Repository
@@ -64,7 +66,10 @@ func newFixture(t *testing.T, useRedis bool) *fixture {
 	ctx := testContext(t, 30*time.Second)
 	db := newDatabase(t, ctx)
 	migrate(t, ctx, db)
-	f := &fixture{ctx: ctx, db: db, rides: booking.NewRepository(db), drivers: driver.NewRepository(db), allocation: allocation.NewRepository(db)}
+	f := &fixture{
+		ctx: ctx, db: db, rides: booking.NewRepository(db), outbox: outbox.NewRepository(db),
+		drivers: driver.NewRepository(db), allocation: allocation.NewRepository(db),
+	}
 	if useRedis {
 		// Redis fixed geospatial keys require a dedicated logical database.
 		index := 1 + (int(redisDB.Add(1))-1)%15
@@ -153,7 +158,7 @@ func migrationSQL(t *testing.T, file string) (up, down string) {
 
 func (f *fixture) createRide(t *testing.T) string {
 	t.Helper()
-	r, err := f.rides.Create(f.ctx, pickupLat, pickupLng)
+	r, err := f.rides.Create(f.ctx, f.db, pickupLat, pickupLng)
 	must(t, err)
 	return r.ID.String()
 }
