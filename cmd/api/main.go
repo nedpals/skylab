@@ -15,6 +15,7 @@ import (
 	"github.com/nedpals/skylab/internal/driver"
 	"github.com/nedpals/skylab/internal/httpapi"
 	"github.com/nedpals/skylab/internal/kafka"
+	"github.com/nedpals/skylab/internal/outbox"
 	"github.com/nedpals/skylab/internal/postgres"
 	"github.com/nedpals/skylab/internal/redis"
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -67,8 +68,12 @@ func run() error {
 	bookingRepo := booking.NewRepository(db)
 	driverRepo := driver.NewRepository(db)
 
+	// outbox relay
+	outboxRepo := outbox.NewRepository(db)
+	outboxRelay := outbox.NewRelay(outboxRepo, producer)
+
 	// services
-	bookingService := booking.NewService(bookingRepo, producer)
+	bookingService := booking.NewService(bookingRepo, outboxRepo, producer)
 	driverService := driver.NewService(driverRepo, locationStore)
 
 	// handlers and router
@@ -85,6 +90,8 @@ func run() error {
 	}
 
 	errCh := make(chan error, 1)
+
+	go outboxRelay.Run(ctx)
 
 	go func() {
 		slog.Info("API started", "addr", cfg.HTTPAddr)

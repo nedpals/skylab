@@ -28,9 +28,11 @@ func (h *Handler) HandleRideRequested(ctx context.Context, record *kgo.Record) e
 		return kafka.ErrInvalidEvent
 	}
 
-	// validate if event is valid
-	if event.EventID == uuid.Nil {
-		return kafka.ErrInvalidEvent
+	// TODO: move event ID checking outside this handler so that other handlers can benefit from it
+	if len(record.Headers) > 0 && record.Headers[0].Key == "event_id" {
+		if gotEventID, err := uuid.ParseBytes(record.Headers[0].Value); err != nil || gotEventID == uuid.Nil {
+			return kafka.ErrInvalidEvent
+		}
 	}
 
 	if event.RideID == uuid.Nil {

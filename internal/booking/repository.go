@@ -19,15 +19,14 @@ func NewRepository(db *sqlx.DB) *Repository {
 	}
 }
 
-func (r *Repository) Create(ctx context.Context, pickupLat, pickupLng float64) (*Ride, error) {
+func (r *Repository) Create(ctx context.Context, db sqlx.ExtContext, pickupLat, pickupLng float64) (*Ride, error) {
 	var ride Ride
 
-	err := r.db.GetContext(ctx, &ride, `
+	if err := sqlx.GetContext(ctx, db, &ride, `
 		INSERT INTO rides (pickup_lat, pickup_lng, status)
 		VALUES ($1, $2, $3)
 		RETURNING id, driver_id, pickup_lat, pickup_lng, status, created_at, updated_at
-	`, pickupLat, pickupLng, StatusPending)
-	if err != nil {
+	`, pickupLat, pickupLng, StatusPending); err != nil {
 		return nil, fmt.Errorf("create booking: %w", err)
 	}
 

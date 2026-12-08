@@ -17,11 +17,18 @@ func NewEventProducer(client *kgo.Client) *EventProducer {
 	}
 }
 
-func (p *EventProducer) Publish(ctx context.Context, topic Topic, key string, value []byte) error {
+func (p *EventProducer) Publish(ctx context.Context, topic Topic, key string, eventId string, value []byte) error {
 	record := &kgo.Record{
 		Topic: string(topic),
 		Key:   []byte(key),
 		Value: value,
+	}
+
+	if len(eventId) != 0 {
+		record.Headers = append(record.Headers, kgo.RecordHeader{
+			Key:   "event_id",
+			Value: []byte(eventId),
+		})
 	}
 
 	if err := p.client.ProduceSync(ctx, record).FirstErr(); err != nil {

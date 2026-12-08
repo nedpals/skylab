@@ -2,21 +2,32 @@ package booking
 
 import (
 	"context"
-	"encoding/json"
-	"log/slog"
+	"fmt"
 
+	"github.com/jmoiron/sqlx"
 	"github.com/nedpals/skylab/internal/geo"
 	"github.com/nedpals/skylab/internal/kafka"
+	"github.com/nedpals/skylab/internal/outbox"
 )
 
 type Service struct {
+	db          *sqlx.DB
 	bookingRepo *Repository
+	outboxRepo  *outbox.Repository
 	producer    *kafka.EventProducer
 }
 
-func NewService(bookingRepo *Repository, producer *kafka.EventProducer) *Service {
+func NewService(bookingRepo *Repository, outboxRepo *outbox.Repository, producer *kafka.EventProducer) *Service {
+	var db *sqlx.DB
+
+	if bookingRepo != nil {
+		db = bookingRepo.db
+	}
+
 	return &Service{
+		db:          db,
 		bookingRepo: bookingRepo,
+		outboxRepo:  outboxRepo,
 		producer:    producer,
 	}
 }
@@ -26,21 +37,26 @@ func (service *Service) Create(ctx context.Context, pickupLat, pickupLng float64
 		return nil, geo.ErrInvalidLocation
 	}
 
-	ride, err := service.bookingRepo.Create(ctx, pickupLat, pickupLng)
+	tx, err := service.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create ride: %w", err)
+	}
+	defer tx.Rollback()
+
+	ride, err := service.bookingRepo.Create(ctx, tx, pickupLat, pickupLng)
 	if err != nil {
 		return nil, err
 	}
 
-	event := NewRideRequestedEvent(ride)
-	eventMarshalled, err := json.Marshal(event)
-	if err != nil {
+	if err := service.outboxRepo.Add(
+		ctx, tx,
+		"rides", ride.ID.String(),
+		TopicRideRequested, NewRideRequestedEvent(ride)); err != nil {
 		return nil, err
 	}
 
-	if err := service.producer.Publish(ctx, TopicRideRequested, ride.ID.String(), eventMarshalled); err != nil {
-		slog.Error("failed to publish event", "error", err)
-	} else {
-		slog.Info("event published", "event_id", event.EventID)
+	if err := tx.Commit(); err != nil {
+		return nil, err
 	}
 
 	return ride, nil
