@@ -36,10 +36,10 @@ func (r *Relay) Run(ctx context.Context) error {
 
 		if len(events) == 0 {
 			if err := wait(ctx, delay); err != nil {
-				delay = min(delay*2, 2*time.Second)
 				return err
 			}
 
+			delay = min(delay*2, 2*time.Second)
 			continue
 		}
 
