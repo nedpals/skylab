@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -53,5 +54,14 @@ func run() error {
 	repo := outbox.NewRepository(db)
 	relay := outbox.NewRelay(repo, producer)
 
-	return relay.Run(ctx)
+	err = relay.Run(ctx)
+
+	// since returning err directly relay.Run is classified as a "crash",
+	// we have to manually handle and classify error if it's actual cancellation
+	// or not. and this is for graceful shutdown purposes
+	if stopErr := ctx.Err(); stopErr != nil && errors.Is(err, stopErr) {
+		return nil
+	}
+
+	return err
 }
